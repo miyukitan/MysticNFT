@@ -5,13 +5,19 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   const { deployer } = await hre.getNamedAccounts();
   const { deploy } = hre.deployments;
 
-  const deployedFHECounter = await deploy("FHECounter", {
+  if (!deployer) {
+    throw new Error(
+      "Missing deployer account. Set PRIVATE_KEY in .env (deployment uses a private key, not a mnemonic).",
+    );
+  }
+
+  const deployedPlayerNFT = await deploy("PlayerNFT", {
     from: deployer,
     log: true,
   });
 
-  console.log(`FHECounter contract: `, deployedFHECounter.address);
+  console.log(`PlayerNFT contract: `, deployedPlayerNFT.address);
 };
 export default func;
-func.id = "deploy_fheCounter"; // id required to prevent reexecution
-func.tags = ["FHECounter"];
+func.id = "deploy_playerNFT"; // id required to prevent reexecution
+func.tags = ["PlayerNFT"];
