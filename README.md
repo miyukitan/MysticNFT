@@ -1,110 +1,170 @@
-# FHEVM Hardhat Template
+# MysticNFT
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+MysticNFT is a privacy-first RPG NFT demo built on Zama's FHEVM. Players mint a PlayerNFT with an encrypted attack stat, then attack monsters to earn encrypted gold. The data stays private on-chain, and only the token owner can decrypt it through the Zama relayer flow.
 
-## Quick Start
+## Overview
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+This project demonstrates how Fully Homomorphic Encryption (FHE) can power game mechanics without leaking sensitive stats. The smart contract stores encrypted attack and gold values, enforces owner-only decryption rights, and refreshes ciphertexts on transfer. The React front end reads encrypted values via viem, writes transactions via ethers, and uses Zama's relayer SDK for user decryption.
+
+## Core Gameplay Flow
+
+1. Mint a PlayerNFT (ERC-721).
+2. A random encrypted attack value (1-100) is generated on-chain.
+3. The owner decrypts the attack value in the UI.
+4. The owner attacks a monster with a token and receives an encrypted gold reward (1-100).
+5. The UI shows encrypted gold balance and last reward, with optional decryption.
+
+## Architecture and Data Model
+
+- Contract: `PlayerNFT` (ERC-721 Enumerable)
+  - `attack` per token: `euint8`
+  - `gold` per player: `euint32`
+  - `lastReward` per player: `euint32`
+- Randomness: `FHE.randEuint8()` and `FHE.randEuint32()` for encrypted randomness.
+- Access control: ciphertexts are explicitly allowed for the contract and the current owner.
+- Transfer safety: attack ciphertexts are refreshed on transfer, revoking previous owner access.
+
+## Advantages
+
+- Privacy by default: attack and gold values are never revealed on-chain unless the owner decrypts.
+- Fair rewards: randomness comes from FHEVM, not a centralized server.
+- Tamper resistance: encrypted state prevents front-running and botting of hidden stats.
+- Trust minimization: decryption requires a signed request from the user wallet.
+- Simple UX: encrypted values are still readable as handles, and users can opt-in to decrypt.
+
+## Problems Solved
+
+- Hidden stats without off-chain storage: values remain on-chain but encrypted.
+- Owner-only visibility for competitive stats and rewards.
+- Reduced cheating: opponents cannot scrape stats from the chain.
+- Transparent gameplay: actions and balances exist on-chain while remaining private.
+
+## Tech Stack
+
+- Smart contracts: Solidity 0.8.27, OpenZeppelin, Zama FHEVM
+- Tooling: Hardhat, hardhat-deploy, TypeChain
+- Front end: React + Vite, RainbowKit, wagmi
+- Blockchain IO: viem (reads) + ethers (writes)
+- Encryption relayer: `@zama-fhe/relayer-sdk`
+
+## Repository Layout
+
+- `contracts/` smart contracts (`PlayerNFT.sol`)
+- `deploy/` deployment scripts
+- `tasks/` Hardhat tasks for minting, decrypting, and attacking
+- `test/` contract tests
+- `scripts/` utility scripts (ABI sync to front end)
+- `app/` React front end
+- `docs/` Zama protocol and relayer references
+
+## Getting Started
 
 ### Prerequisites
 
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
+- Node.js 20+
+- npm
+- A Sepolia wallet funded with test ETH
 
-### Installation
+### Install Dependencies
 
-1. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-2. **Set up environment variables**
-
-   ```bash
-   npx hardhat vars set MNEMONIC
-
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
-
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
-
-3. **Compile and test**
-
-   ```bash
-   npm run compile
-   npm run test
-   ```
-
-4. **Deploy to local network**
-
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
-
-5. **Deploy to Sepolia Testnet**
-
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
-
-6. **Test on Sepolia Testnet**
-
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
-
-## 📁 Project Structure
-
-```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
+```bash
+npm install
+cd app
+npm install
 ```
 
-## 📜 Available Scripts
+### Configure Environment (Hardhat)
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+Create `.env` in the project root (deployment uses a private key):
 
-## 📚 Documentation
+```bash
+INFURA_API_KEY=your_infura_key
+PRIVATE_KEY=0xyour_private_key
+ETHERSCAN_API_KEY=optional_for_verification
+```
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+### Compile and Test
 
-## 📄 License
+```bash
+npm run compile
+npm run test
+```
 
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
+### Deploy (Sepolia)
 
-## 🆘 Support
+```bash
+npm run deploy:sepolia
+```
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
+Optional verification:
 
----
+```bash
+npm run verify:sepolia -- <CONTRACT_ADDRESS>
+```
 
-**Built with ❤️ by the Zama team**
+### Sync ABI + Address to the Front End
+
+The front end must use the ABI generated by the deployment output in `deployments/sepolia`.
+
+```bash
+node scripts/syncFrontendPlayerNFT.js
+```
+
+This writes `app/src/config/contracts.ts` with the contract address, chain id, and ABI. No JSON files or environment variables are used in the front end.
+
+### Run the Front End
+
+```bash
+cd app
+npm run dev
+```
+
+The UI targets Sepolia only. If you need a different RPC endpoint, update it in `app/src/components/GameApp.tsx`.
+
+## Useful Hardhat Tasks
+
+```bash
+# Show deployed address
+npx hardhat --network sepolia player:address
+
+# Mint a token
+npx hardhat --network sepolia player:mint
+
+# Decrypt attack value for a token
+npx hardhat --network sepolia player:decrypt-attack --token-id 1
+
+# Attack a monster and earn encrypted gold
+npx hardhat --network sepolia player:attack --token-id 1
+
+# Decrypt gold balance
+npx hardhat --network sepolia player:decrypt-gold
+
+# Decrypt last reward
+npx hardhat --network sepolia player:decrypt-last-reward
+```
+
+## Front-End UX Notes
+
+- All reads are via viem public client and do not require a signer.
+- All writes use ethers and the connected wallet signer.
+- Decryption requires signing an EIP-712 payload to authorize the relayer.
+- Encrypted values are shown as handles until the owner decrypts them.
+
+## Future Roadmap
+
+- Additional stats (defense, critical, rarity) with encrypted metadata.
+- Monster tiers and loot tables using encrypted randomness.
+- On-chain progression system and season-based rewards.
+- Marketplace support with encrypted stat previews for owners only.
+- Gas optimizations and batching for large NFT inventories.
+- Multi-chain deployments once FHEVM networks expand.
+- Better onboarding UX and guided decrypt flow inside the UI.
+
+## References
+
+- Zama contract reference: `docs/zama_llm.md`
+- Zama relayer reference: `docs/zama_doc_relayer.md`
+
+## License
+
+BSD-3-Clause-Clear. See `LICENSE`.
